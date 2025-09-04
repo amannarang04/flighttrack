@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Flight Price Tracker</title>
+  <style>
+    body { font-family: Arial; padding: 40px; }
+    table { border-collapse: collapse; width: 60%; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 10px; text-align: center; }
+    th { background-color: #f4f4f4; }
+    input { padding: 8px; margin-right: 10px; }
+    button { padding: 8px 14px; }
+  </style>
+</head>
+<body>
+  <h1>✈️ Flight Price Tracker</h1>
+
+  <form id="routeForm">
+    <input type="text" id="origin" placeholder="Origin (e.g. DEL)" required />
+    <input type="text" id="destination" placeholder="Destination (e.g. LHR)" required />
+    <button type="submit">Track Route</button>
+  </form>
+
+  <table id="priceTable">
+    <thead>
+      <tr><th>Route</th><th>Price (₹)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td colspan="2">No data available yet</td></tr>
+    </tbody>
+  </table>
+
+  <script>
+    async function fetchPrices() {
+      const tbody = document.querySelector("#priceTable tbody");
+      tbody.innerHTML = '<tr><td colspan="2">Loading...</td></tr>';
+
+      try {
+        const res = await fetch("/api/prices");
+        const data = await res.json();
+        if (data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="2">No routes tracked</td></tr>';
+          return;
+        }
+
+        let rows = '';
+        data.forEach(([route, price]) => {
+          rows += `<tr><td>${route}</td><td>₹${price}</td></tr>`;
+        });
+        tbody.innerHTML = rows;
+
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="2">Error loading data</td></tr>';
+        console.error(err);
+      }
+    }
+
+    document.getElementById("routeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const origin = document.getElementById("origin").value.trim();
+      const destination = document.getElementById("destination").value.trim();
+
+      if (!origin || !destination) {
+        alert("Both fields are required.");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/prices", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ origin, destination })
+        });
+
+        const result = await res.json();
+        if (res.ok) {
+          fetchPrices();
+        } else {
+          alert(result.error || "Something went wrong.");
+        }
+
+      } catch (err) {
+        alert("Failed to add route.");
+        console.error(err);
+      }
+    });
+
+    window.onload = fetchPrices;
+  </script>
+</body>
+</html>
